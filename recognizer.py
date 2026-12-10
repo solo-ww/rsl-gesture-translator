@@ -3,7 +3,7 @@
 import argparse
 from functools import lru_cache
 from pathlib import Path
-from typing import List, Optional, Tuple, Union
+from typing import Optional, Tuple, Union
 
 import cv2
 import numpy as np
@@ -72,28 +72,23 @@ def _sample_clip(video_path: Path, sample_count: int) -> Optional[np.ndarray]:
     return np.expand_dims(np.stack(frames), axis=0)
 
 
-def predict_candidates(video_path: Union[str, Path, None]) -> List[Tuple[str, float]]:
-    """Return up to three Bukva labels and confidences, from strongest to weakest."""
+def predict(video_path: Union[str, Path, None]) -> Tuple[str, float]:
+    """Return Bukva's top label and confidence, or ('no_event', 0.0) for invalid video."""
     if not video_path or not Path(video_path).is_file():
-        return [(NO_GESTURE, 0.0)]
+        return NO_GESTURE, 0.0
 
     session = _session()
     model_input = session.get_inputs()[0]
     frames = _sample_clip(Path(video_path), model_input.shape[1])
     if frames is None:
-        return [(NO_GESTURE, 0.0)]
+        return NO_GESTURE, 0.0
 
     # The published ONNX model already applies softmax over its 34 classes.
     scores = session.run(None, {model_input.name: frames})[0].reshape(-1)
     if len(scores) != len(LABELS) or not np.all((0 <= scores) & (scores <= 1)):
         raise ValueError("Модель Bukva вернула недопустимые вероятности классов.")
-    ranked = np.argsort(-scores, kind="stable")[:3]
-    return [(LABELS[index], float(scores[index])) for index in ranked]
-
-
-def predict(video_path: Union[str, Path, None]) -> Tuple[str, float]:
-    """Return Bukva's top label and confidence."""
-    return predict_candidates(video_path)[0]
+    best = int(scores.argmax())
+    return LABELS[best], float(scores[best])
 
 
 if __name__ == "__main__":
