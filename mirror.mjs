@@ -1,5 +1,6 @@
 import {correctionFor, fingerAngles, fingers} from './mirror-pose.mjs';
 import {poses} from './mirror-reference.mjs';
+import {matchesMotion, motionSample, motions} from './mirror-motion.mjs';
 
 export async function createHandLandmarker(runningMode = 'VIDEO') {
   const {FilesetResolver, HandLandmarker} = await import('/mirror-assets/vision_bundle.mjs');
@@ -17,7 +18,7 @@ export async function createHandLandmarker(runningMode = 'VIDEO') {
 const connections = [[0, 1], [0, 5], [5, 9], [9, 13], [13, 17], [17, 0],
   ...fingers.flatMap(({points}) => points.slice(1).map((point, index) => [points[index], point]))];
 
-function drawHand(canvas, preview, points, index) {
+function drawHand(canvas, preview, points, index, motion) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   const scale = Math.min(width / preview.videoWidth, height / preview.videoHeight);
@@ -35,11 +36,20 @@ function drawHand(canvas, preview, points, index) {
   const context = canvas.getContext('2d');
   context.setTransform(resolution, 0, 0, resolution, 0, 0);
   context.clearRect(0, 0, width, height);
-  const screenPoints = points.map(point => [left + point.x * videoWidth, top + point.y * videoHeight]);
+  const toScreen = point => [left + point.x * videoWidth, top + point.y * videoHeight];
+  const screenPoints = points.map(point => toScreen({x: 1 - point.x, y: point.y}));
   const marked = fingers[index]?.points ?? [];
   context.lineCap = 'round';
   context.shadowColor = '#101522';
   context.shadowBlur = 4;
+  if (motion.length > 1) {
+    context.strokeStyle = '#85d6f5ce';
+    context.lineWidth = 2.5;
+    context.beginPath();
+    context.moveTo(...toScreen(motion[0].point));
+    for (const sample of motion.slice(1)) context.lineTo(...toScreen(sample.point));
+    context.stroke();
+  }
   for (const [from, to] of connections) {
     const highlight = marked.includes(from) && marked.includes(to);
     context.strokeStyle = highlight ? '#ff8e78' : '#f3c586';
@@ -90,10 +100,7 @@ function mountMirror() {
     tip.hidden = !enabled;
     if (!enabled) return;
     const pose = poses[letter];
-    if (!pose) {
-      say(`Подсказки доступны для букв ${Object.keys(poses).join(', ')}.`);
-      return;
-    }
+    const profile = motions[letter];
     if (!preview.srcObject) {
       say('Включите камеру, чтобы увидеть подсказку.');
       return;
@@ -116,6 +123,8 @@ function mountMirror() {
     let lastFrameTime = -1;
     let lastHint;
     let stableFrames = 0;
+    let motion = [];
+    let motionSeenUntil = 0;
     say('Покажите кисть целиком.');
 
     function tick(now) {
@@ -144,15 +153,31 @@ function mountMirror() {
           lastHint = key;
           canvas.hidden = false;
           const stableCorrection = stableFrames >= 3 ? correction : null;
-          drawHand(canvas, preview, points, stableCorrection?.index);
+          if (profile && visible) {
+            const sample = motionSample(points, worldPoints, preview.videoWidth / preview.videoHeight, now);
+            if (sample) {
+              if (motion.length && now - motion.at(-1).time > 350) motion = [];
+              motion = motion.filter(frame => now - frame.time <= 1800);
+              motion.push(sample);
+              if (matchesMotion(motion, profile)) motionSeenUntil = now + 1100;
+            }
+          }
+          drawHand(canvas, preview, points, stableCorrection?.index, motion);
           if (!visible) say('Держите кисть целиком в кадре.');
           else if (stableCorrection) say(`${stableCorrection.direction} ${fingers[stableCorrection.index].name}.`, 'correction');
+          else if (profile) {
+            say(now < motionSeenUntil ? 'Движение кисти видно. Повторите его в записи.' : profile.tip);
+          }
           else if (stableFrames >= 3) say('По изгибу пальцев поза близка к эталону.');
           else say('Удерживайте положение кисти.');
         } else {
           canvas.hidden = true;
           lastHint = undefined;
           stableFrames = 0;
+          if (motion.length && now - motion.at(-1).time > 350) {
+            motion = [];
+            motionSeenUntil = 0;
+          }
           say('Покажите кисть целиком.');
         }
       }

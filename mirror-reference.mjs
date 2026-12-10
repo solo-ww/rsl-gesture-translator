@@ -1,8 +1,38 @@
-// Median joint angles from the stable portion of each local reference clip.
-// Finger order: thumb, index, middle, ring, little.
+// Median finger angles measured with MediaPipe on the 33 shipped reference clips.
+// Tolerances cover natural variation across the middle of each clip.
+// Order: thumb, index, middle, ring, little.
 export const poses = {
-  'А': {angles: [160, 126, 129, 134, 125], tolerances: [18, 17, 17, 17, 17]},
-  'В': {angles: [172, 166, 172, 171, 169], tolerances: [18, 17, 17, 17, 18]},
-  'Г': {angles: [162, 166, 158, 149, 146], tolerances: [18, 18, 20, 18, 18]},
-  'У': {angles: [163, 118, 115, 131, 172], tolerances: [18, 18, 18, 17, 20]}
+  'А': {angles: [160, 126, 129, 133, 124], tolerances: [17, 17, 17, 17, 17]},
+  'Б': {angles: [152, 157, 149, 123, 117], tolerances: [22, 20, 21, 35, 40]},
+  'В': {angles: [172, 165, 170, 170, 168], tolerances: [17, 17, 17, 17, 17]},
+  'Г': {angles: [162, 166, 159, 149, 146], tolerances: [17, 17, 17, 17, 17]},
+  'Д': {angles: [158, 148, 154, 132, 126], tolerances: [21, 24, 24, 22, 20]},
+  'Е': {angles: [149, 129, 130, 132, 146], tolerances: [17, 17, 17, 17, 17]},
+  'Ё': {angles: [152, 135, 135, 135, 150], tolerances: [21, 24, 22, 21, 24]},
+  'Ж': {angles: [162, 157, 156, 160, 158], tolerances: [34, 28, 26, 24, 23]},
+  'З': {angles: [144, 163, 99, 108, 101], tolerances: [20, 23, 21, 21, 24]},
+  'И': {angles: [156, 118, 120, 134, 166], tolerances: [22, 49, 56, 39, 23]},
+  'Й': {angles: [139, 117, 105, 169, 166], tolerances: [20, 19, 19, 20, 19]},
+  'К': {angles: [147, 162, 167, 126, 120], tolerances: [27, 28, 27, 24, 18]},
+  'Л': {angles: [161, 147, 156, 138, 131], tolerances: [17, 19, 17, 17, 17]},
+  'М': {angles: [162, 164, 152, 167, 133], tolerances: [17, 17, 17, 17, 33]},
+  'Н': {angles: [154, 161, 165, 148, 162], tolerances: [21, 17, 18, 30, 22]},
+  'О': {angles: [159, 149, 170, 167, 168], tolerances: [17, 17, 17, 17, 19]},
+  'П': {angles: [164, 159, 162, 139, 138], tolerances: [19, 17, 17, 17, 17]},
+  'Р': {angles: [149, 157, 139, 170, 163], tolerances: [23, 37, 46, 20, 25]},
+  'С': {angles: [160, 137, 139, 146, 155], tolerances: [25, 22, 20, 20, 18]},
+  'Т': {angles: [157, 157, 150, 150, 129], tolerances: [17, 17, 20, 19, 19]},
+  'У': {angles: [164, 118, 118, 132, 171], tolerances: [17, 17, 19, 17, 18]},
+  'Ф': {angles: [158, 148, 157, 162, 154], tolerances: [19, 24, 42, 25, 30]},
+  'Х': {angles: [155, 130, 110, 114, 108], tolerances: [17, 17, 17, 17, 17]},
+  'Ц': {angles: [156, 156, 162, 127, 124], tolerances: [24, 23, 21, 22, 21]},
+  'Ч': {angles: [164, 162, 170, 130, 114], tolerances: [17, 17, 17, 17, 17]},
+  'Ш': {angles: [163, 153, 144, 166, 117], tolerances: [17, 17, 17, 17, 17]},
+  'Щ': {angles: [163, 142, 148, 157, 135], tolerances: [29, 28, 20, 23, 26]},
+  'Ъ': {angles: [155, 116, 112, 117, 117], tolerances: [33, 46, 24, 28, 37]},
+  'Ы': {angles: [141, 159, 108, 120, 159], tolerances: [29, 17, 27, 23, 22]},
+  'Ь': {angles: [163, 160, 131, 144, 131], tolerances: [19, 26, 38, 39, 28]},
+  'Э': {angles: [167, 143, 111, 114, 106], tolerances: [17, 17, 17, 17, 17]},
+  'Ю': {angles: [162, 144, 147, 158, 161], tolerances: [29, 21, 41, 34, 17]},
+  'Я': {angles: [150, 163, 166, 121, 120], tolerances: [28, 19, 21, 31, 20]}
 };

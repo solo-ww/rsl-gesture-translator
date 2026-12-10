@@ -23,6 +23,7 @@ VIDEO_SUFFIXES = {"video/webm": ".webm", "video/mp4": ".mp4"}
 MIRROR_FILES = {
     "mirror.mjs": "text/javascript; charset=utf-8",
     "mirror-pose.mjs": "text/javascript; charset=utf-8",
+    "mirror-motion.mjs": "text/javascript; charset=utf-8",
     "mirror-reference.mjs": "text/javascript; charset=utf-8",
     "mirror-assets/vision_bundle.mjs": "text/javascript; charset=utf-8",
     "mirror-assets/hand_landmarker.task": "application/octet-stream",

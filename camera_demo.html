@@ -46,6 +46,9 @@
     .panel-head { min-height: 2.3rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .85rem; }
     .current-letter { min-width: 2.2rem; border: 1px solid #8a6c4e; text-align: center; color: var(--gold); font: 1.45rem/1.9rem var(--serif); border-radius: 2px; }
     .camera-frame { position: relative; }
+    .mirrored-video { transform: scaleX(-1); }
+    .example-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-top: 1rem; }
+    #example-position { min-width: 6rem; flex: 1; accent-color: var(--gold); }
     #mirror-overlay { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); pointer-events: none; }
     video {
       display: block;
@@ -122,7 +125,12 @@
             <h2 id="example-title">Видеоэталон</h2>
             <span class="current-letter" id="current-letter"></span>
           </div>
-          <video id="example" controls playsinline loop preload="metadata" aria-labelledby="example-title"></video>
+          <video id="example" class="mirrored-video" playsinline loop preload="metadata" aria-labelledby="example-title"></video>
+          <div class="example-controls" aria-label="Управление видеоэталоном">
+            <button type="button" id="example-play" disabled>Смотреть</button>
+            <input id="example-position" type="range" min="0" max="1" value="0" step="0.01" aria-label="Позиция видеоэталона" disabled>
+            <button type="button" id="example-sound" aria-pressed="false">Без звука</button>
+          </div>
           <p id="example-error" hidden>Видеоэталон пока не добавлен.</p>
         </section>
         <section class="panel" aria-labelledby="camera-title">
@@ -131,7 +139,7 @@
             <button type="button" id="mirror-toggle" aria-pressed="false" disabled>ИИ-зеркало</button>
           </div>
           <div class="camera-frame">
-            <video id="preview" autoplay muted playsinline aria-label="Предпросмотр веб-камеры"></video>
+            <video id="preview" class="mirrored-video" autoplay muted playsinline aria-label="Зеркальный предпросмотр веб-камеры"></video>
             <canvas id="mirror-overlay" aria-hidden="true" hidden></canvas>
           </div>
           <p id="mirror-tip" role="status" hidden></p>
@@ -314,6 +322,9 @@
     });
     const example = document.querySelector('#example');
     const exampleError = document.querySelector('#example-error');
+    const examplePlay = document.querySelector('#example-play');
+    const examplePosition = document.querySelector('#example-position');
+    const exampleSound = document.querySelector('#example-sound');
     const preview = document.querySelector('#preview');
     const cameraButton = document.querySelector('#camera');
     const recordButton = document.querySelector('#record');
@@ -336,6 +347,10 @@
       }
       alphabet.dispatchEvent(new CustomEvent('trainer:letter', {detail: letter}));
       exampleError.hidden = true;
+      examplePlay.disabled = true;
+      examplePlay.textContent = 'Смотреть';
+      examplePosition.disabled = true;
+      examplePosition.value = '0';
       example.src = `/examples/${encodeURIComponent(letter)}.mp4`;
       showResult(stream ? 'Повторите показанный жест.' : 'Включите камеру, чтобы записать жест.');
     }
@@ -357,6 +372,23 @@
     }
 
     example.addEventListener('error', () => { exampleError.hidden = false; });
+    example.addEventListener('loadedmetadata', () => {
+      examplePlay.disabled = false;
+      examplePosition.disabled = false;
+      examplePosition.max = String(example.duration);
+    });
+    example.addEventListener('play', () => { examplePlay.textContent = 'Пауза'; });
+    example.addEventListener('pause', () => { examplePlay.textContent = 'Смотреть'; });
+    example.addEventListener('timeupdate', () => { examplePosition.value = String(example.currentTime); });
+    examplePlay.onclick = () => {
+      if (example.paused) example.play().catch(() => { exampleError.hidden = false; });
+      else example.pause();
+    };
+    examplePosition.oninput = () => { example.currentTime = Number(examplePosition.value); };
+    exampleSound.onclick = () => {
+      example.muted = !example.muted;
+      exampleSound.setAttribute('aria-pressed', String(example.muted));
+    };
     updateExercise(selectedLetter);
 
     function stopCamera() {
