@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тренажёр дактильной азбуки РЖЯ</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: #f1f5ef;
+      background: #101713;
+    }
+    main { max-width: 1060px; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+    h1 { margin: 0 0 1.5rem; font-size: clamp(1.8rem, 5vw, 3rem); line-height: 1.1; }
+    h2 { margin: 0 0 .75rem; font-size: 1.1rem; }
+    .exercise { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: 1.5rem; }
+    .exercise label { font-weight: 650; }
+    #hint { color: #b9cbbd; }
+    .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .panel { padding: 1rem; border: 1px solid #394a3e; border-radius: 16px; background: #18231b; }
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #080d0a;
+    }
+    #example, #preview { height: clamp(230px, 42vh, 360px); }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+    button, select {
+      padding: .65rem 1rem;
+      border: 1px solid #536359;
+      border-radius: 8px;
+      background: #24352b;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:disabled, select:disabled { opacity: .48; cursor: default; }
+    button:focus-visible, select:focus-visible { outline: 2px solid #b5ebaf; outline-offset: 3px; }
+    #record { background: #b5ebaf; border-color: #b5ebaf; color: #13231a; font-weight: 650; }
+    #result { margin: 1.25rem 0 0; min-height: 2rem; font-size: 1.15rem; }
+    #result[data-state="correct"] { color: #b5ebaf; }
+    #result[data-state="wrong"], #result[data-state="retry"] { color: #ffd18e; }
+    @media (max-width: 670px) { .panels { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Тренажёр дактильной азбуки РЖЯ</h1>
+    <div class="exercise">
+      <label for="target-letter">Буква для тренировки</label>
+      <select id="target-letter"></select>
+    </div>
+    <div class="panels">
+      <section class="panel" aria-labelledby="example-title">
+        <h2 id="example-title">Видеоэталон</h2>
+        <video id="example" controls playsinline loop preload="metadata" aria-labelledby="example-title"></video>
+        <p id="example-error" hidden>Видеоэталон пока не добавлен.</p>
+      </section>
+      <section class="panel" aria-labelledby="camera-title">
+        <h2 id="camera-title">Ваша попытка</h2>
+        <video id="preview" autoplay muted playsinline aria-label="Предпросмотр веб-камеры"></video>
+        <div class="actions">
+          <button id="camera" type="button">Включить камеру</button>
+          <button id="record" type="button" disabled>Записать и проверить</button>
+        </div>
+      </section>
+    </div>
+    <p id="result" role="status"></p>
+  </main>
+  <script>
+    const target = document.querySelector('#target-letter');
+    for (const letter of 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ') {
+      target.add(new Option(letter, letter));
+    }
+    const example = document.querySelector('#example');
+    const exampleError = document.querySelector('#example-error');
+    const preview = document.querySelector('#preview');
+    const cameraButton = document.querySelector('#camera');
+    const recordButton = document.querySelector('#record');
+    const result = document.querySelector('#result');
+    const minimumConfidence = 0.4;
+    let stream;
+
+    function showResult(message, state = '') {
+      result.textContent = message;
+      result.dataset.state = state;
+    }
+
+    function updateExercise() {
+      exampleError.hidden = true;
+      example.src = `/examples/${encodeURIComponent(target.value)}.mp4`;
+      showResult(stream ? 'Повторите показанный жест.' : 'Включите камеру, чтобы записать жест.');
+    }
+
+    function showPrediction(letter, confidence, expected) {
+      if (letter === 'no_event' || confidence < minimumConfidence) {
+        showResult('Повторите жест. Держите кисть целиком в кадре.', 'retry');
+        return;
+      }
+
+      const score = new Intl.NumberFormat('ru', {
+        style: 'percent', maximumFractionDigits: 1
+      }).format(confidence);
+      if (letter === expected) {
+        showResult(`Верно. Распознана «${letter}». Уверенность модели — ${score}.`, 'correct');
+      } else {
+        showResult(`Распознана «${letter}». Попробуйте снова показать «${expected}».`, 'wrong');
+      }
+    }
+
+    example.addEventListener('error', () => { exampleError.hidden = false; });
+    target.addEventListener('change', updateExercise);
+    updateExercise();
+
+    function stopCamera() {
+      stream?.getTracks().forEach(track => track.stop());
+      stream = undefined;
+      preview.srcObject = null;
+      cameraButton.textContent = 'Включить камеру';
+      recordButton.disabled = true;
+    }
+
+    cameraButton.onclick = async () => {
+      if (stream) {
+        stopCamera();
+        showResult('Камера выключена.');
+        return;
+      }
+
+      cameraButton.disabled = true;
+      try {
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+          throw new Error('В этом браузере запись недоступна. Откройте страницу в Chrome или Safari.');
+        }
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {width: {ideal: 960}, frameRate: {ideal: 24}},
+          audio: false
+        });
+        preview.srcObject = stream;
+        await preview.play();
+        cameraButton.textContent = 'Выключить камеру';
+        recordButton.disabled = false;
+        showResult('Поместите кисть целиком в кадр и повторите показанный жест.');
+      } catch (error) {
+        stopCamera();
+        showResult(error.name === 'NotAllowedError'
+          ? 'Разрешите доступ к камере в браузере.'
+          : error.name === 'NotReadableError' || error.name === 'NotFoundError'
+            ? 'Камера недоступна. Проверьте подключение и закройте другие приложения с камерой.'
+            : error.message, 'retry');
+      } finally {
+        cameraButton.disabled = false;
+      }
+    };
+
+    recordButton.onclick = async () => {
+      const expected = target.value;
+      target.disabled = true;
+      cameraButton.disabled = true;
+      recordButton.disabled = true;
+      showResult(`Запись 2,5 секунды. Покажите «${expected}».`);
+      try {
+        const supported = ['video/webm;codecs=vp8', 'video/mp4', 'video/webm'];
+        const mimeType = supported.find(type => MediaRecorder.isTypeSupported(type));
+        const recorder = new MediaRecorder(stream, mimeType ? {mimeType} : undefined);
+        const chunks = [];
+        const clip = await new Promise((resolve, reject) => {
+          recorder.ondataavailable = event => {
+            if (event.data.size) chunks.push(event.data);
+          };
+          recorder.onstop = () => resolve(new Blob(chunks, {
+            type: recorder.mimeType || chunks[0]?.type
+          }));
+          recorder.onerror = () => reject(new Error('Не удалось записать клип. Повторите попытку.'));
+          recorder.start();
+          setTimeout(() => {
+            if (recorder.state === 'recording') recorder.stop();
+          }, 2500);
+        });
+        if (!clip.size) throw new Error('Запись пуста. Повторите попытку.');
+        showResult('Распознаю букву…');
+        const response = await fetch('/predict', {method: 'POST', body: clip});
+        const prediction = await response.json();
+        if (!response.ok) throw new Error(prediction.error);
+        showPrediction(prediction.letter, prediction.confidence, expected);
+      } catch (error) {
+        showResult(error.message || 'Не удалось проверить запись.', 'retry');
+      } finally {
+        target.disabled = false;
+        cameraButton.disabled = false;
+        recordButton.disabled = !stream;
+      }
+    };
+
+    window.addEventListener('pagehide', stopCamera);
+  </script>
+</body>
+</html>
