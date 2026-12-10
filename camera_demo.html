@@ -8,74 +8,295 @@
     :root {
       color-scheme: dark;
       font: 16px/1.5 system-ui, sans-serif;
-      color: #f1f5ef;
-      background: #101713;
+      color: #f7edda;
+      background: #0c1525;
+      --surface: #111f33;
+      --line: #334258;
+      --muted: #b6c2d2;
+      --gold: #f3c586;
+      --serif: Georgia, "Times New Roman", serif;
     }
-    main { max-width: 1060px; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
-    h1 { margin: 0 0 1.5rem; font-size: clamp(1.8rem, 5vw, 3rem); line-height: 1.1; }
-    h2 { margin: 0 0 .75rem; font-size: 1.1rem; }
-    .exercise { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: 1.5rem; }
-    .exercise label { font-weight: 650; }
-    #hint { color: #b9cbbd; }
-    .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .panel { padding: 1rem; border: 1px solid #394a3e; border-radius: 16px; background: #18231b; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: inherit; }
+    [hidden] { display: none !important; }
+    .wrap { width: min(1120px, calc(100% - 2 * clamp(1rem, 4vw, 3rem))); margin-inline: auto; }
+    .masthead { background: #0d182a; border-bottom: 1px solid var(--line); }
+    .masthead .wrap { min-height: 4.1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .brand { display: inline-flex; gap: .65rem; align-items: center; font-weight: 650; text-decoration: none; }
+    .brand-mark { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid #946f4b; color: var(--gold); font: 1.1rem var(--serif); }
+    nav { display: flex; gap: clamp(.85rem, 3vw, 2rem); font-size: .88rem; color: var(--muted); }
+    nav a { text-decoration: none; }
+    nav a:hover, nav a:focus-visible { color: var(--gold); }
+    .hero { position: relative; isolation: isolate; overflow: hidden; background: #172a46; border-bottom: 1px solid #3d4960; }
+    #night-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% center; z-index: -2; }
+    .hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0b1427 0%, #0c172bd9 35%, #101e360f 75%), linear-gradient(0deg,#0b142672,transparent 58%); }
+    .hero-copy { min-height: 370px; display: grid; align-content: center; padding-block: 3.5rem 4rem; }
+    .kicker { margin: 0 0 1.05rem; font-size: .75rem; font-weight: 670; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+    h1, h2 { font-family: var(--serif); font-weight: 400; }
+    h1 { max-width: 10ch; margin: 0; font-size: clamp(3.2rem, 8vw, 7.5rem); line-height: .96; letter-spacing: -.055em; }
+    .hero-copy > p:last-child { margin: 1.35rem 0 0; max-width: 32ch; color: #e4e6ed; font-size: clamp(1rem, 2vw, 1.15rem); }
+    .workspace { padding-block: 1.6rem 3rem; }
+    h2 { font-size: clamp(1.48rem, 3vw, 1.95rem); line-height: 1.12; margin: 0; }
+    .alphabet { display: grid; grid-template-columns: repeat(17, minmax(0, 1fr)); gap: .35rem; margin: .85rem 0 1.35rem; }
+    .letter { min-height: 2.45rem; padding: .2rem; border-radius: 3px; font: 1.22rem var(--serif); }
+    .letter[aria-pressed="true"] { border-color: var(--gold); background: #f3c586; color: #1c2230; }
+    .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+    .panel { min-width: 0; padding: clamp(.75rem, 2.4vw, 1.4rem); border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+    .panel-head { min-height: 2.3rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .85rem; }
+    .current-letter { min-width: 2.2rem; border: 1px solid #8a6c4e; text-align: center; color: var(--gold); font: 1.45rem/1.9rem var(--serif); border-radius: 2px; }
     video {
       display: block;
       width: 100%;
-      aspect-ratio: 16 / 9;
+      height: clamp(240px, 42vh, 360px);
       object-fit: contain;
-      border-radius: 8px;
-      background: #080d0a;
+      border: 1px solid #2a384c;
+      border-radius: 3px;
+      background: #0a1322;
     }
-    #example, #preview { height: clamp(230px, 42vh, 360px); }
-    .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
-    button, select {
-      padding: .65rem 1rem;
-      border: 1px solid #536359;
-      border-radius: 8px;
-      background: #24352b;
+    .actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
+    button {
+      padding: .6rem .9rem;
+      border: 1px solid #425470;
+      border-radius: 4px;
+      background: #16253b;
       color: inherit;
       font: inherit;
       cursor: pointer;
     }
-    button:disabled, select:disabled { opacity: .48; cursor: default; }
-    button:focus-visible, select:focus-visible { outline: 2px solid #b5ebaf; outline-offset: 3px; }
-    #record { background: #b5ebaf; border-color: #b5ebaf; color: #13231a; font-weight: 650; }
-    #result { margin: 1.25rem 0 0; min-height: 2rem; font-size: 1.15rem; }
+    button:not(:disabled):hover { border-color: var(--gold); }
+    button:disabled { cursor: default; color: #a4aebc; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    #record { background: var(--gold); border-color: var(--gold); color: #171f2d; font-weight: 680; }
+    #record:disabled { background: #1a2840; border-color: #455369; color: var(--muted); }
+    #result { margin: .85rem 0 0; min-height: 2rem; color: var(--muted); }
     #result[data-state="correct"] { color: #b5ebaf; }
-    #result[data-state="wrong"], #result[data-state="retry"] { color: #ffd18e; }
-    @media (max-width: 670px) { .panels { grid-template-columns: 1fr; } }
+    #result[data-state="wrong"], #result[data-state="retry"] { color: var(--gold); }
+    @media (max-width: 860px) {
+      .alphabet { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .hero-copy { min-height: 315px; padding-block: 2.75rem; }
+      .hero::after { background: linear-gradient(90deg,#0b1427ef,#101e365c),linear-gradient(0deg,#0b142675,transparent); }
+      .alphabet { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+      .letter { min-height: 2.75rem; }
+      .panels { grid-template-columns: 1fr; }
+      nav { gap: .7rem; }
+    }
   </style>
 </head>
 <body>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="brand" href="#" aria-label="РЖЯ, начало страницы"><span class="brand-mark" aria-hidden="true">А</span>РЖЯ</a>
+      <nav aria-label="Разделы тренажёра">
+        <a href="#azbuka">Азбука</a>
+        <a href="#practice">Практика</a>
+      </nav>
+    </div>
+  </header>
   <main>
-    <h1>Тренажёр дактильной азбуки РЖЯ</h1>
-    <div class="exercise">
-      <label for="target-letter">Буква для тренировки</label>
-      <select id="target-letter"></select>
-    </div>
-    <div class="panels">
-      <section class="panel" aria-labelledby="example-title">
-        <h2 id="example-title">Видеоэталон</h2>
-        <video id="example" controls playsinline loop preload="metadata" aria-labelledby="example-title"></video>
-        <p id="example-error" hidden>Видеоэталон пока не добавлен.</p>
+    <section class="hero" aria-labelledby="page-title">
+      <canvas id="night-scene" width="1440" height="420" aria-hidden="true"></canvas>
+      <div class="wrap hero-copy">
+        <p class="kicker">Тренажёр русского жестового языка</p>
+        <h1 id="page-title">Дактильная азбука</h1>
+        <p>Посмотрите, как показать букву, и повторите жест перед камерой.</p>
+      </div>
+    </section>
+    <div class="wrap workspace">
+      <section id="azbuka" aria-labelledby="alphabet-title">
+        <h2 id="alphabet-title">Выберите букву</h2>
+        <div class="alphabet" id="alphabet" role="group" aria-labelledby="alphabet-title"></div>
       </section>
-      <section class="panel" aria-labelledby="camera-title">
-        <h2 id="camera-title">Ваша попытка</h2>
-        <video id="preview" autoplay muted playsinline aria-label="Предпросмотр веб-камеры"></video>
-        <div class="actions">
-          <button id="camera" type="button">Включить камеру</button>
-          <button id="record" type="button" disabled>Записать и проверить</button>
-        </div>
-      </section>
+      <div class="panels" id="practice">
+        <section class="panel" aria-labelledby="example-title">
+          <div class="panel-head">
+            <h2 id="example-title">Видеоэталон</h2>
+            <span class="current-letter" id="current-letter"></span>
+          </div>
+          <video id="example" controls playsinline loop preload="metadata" aria-labelledby="example-title"></video>
+          <p id="example-error" hidden>Видеоэталон пока не добавлен.</p>
+        </section>
+        <section class="panel" aria-labelledby="camera-title">
+          <div class="panel-head"><h2 id="camera-title">Ваша попытка</h2></div>
+          <video id="preview" autoplay muted playsinline aria-label="Предпросмотр веб-камеры"></video>
+          <div class="actions">
+            <button id="camera" type="button">Включить камеру</button>
+            <button id="record" type="button" disabled>Записать и проверить</button>
+          </div>
+          <p id="result" role="status"></p>
+        </section>
+      </div>
     </div>
-    <p id="result" role="status"></p>
   </main>
   <script>
-    const target = document.querySelector('#target-letter');
-    for (const letter of 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ') {
-      target.add(new Option(letter, letter));
-    }
+    (() => {
+      const canvas = document.querySelector('#night-scene');
+      const scene = canvas.getContext('2d');
+      if (!scene) return;
+
+      function polygon(color, points) {
+        scene.beginPath();
+        scene.moveTo(...points[0]);
+        for (const point of points.slice(1)) scene.lineTo(...point);
+        scene.closePath();
+        scene.fillStyle = color;
+        scene.fill();
+      }
+
+      function line(color, width, x1, y1, x2, y2) {
+        scene.beginPath();
+        scene.moveTo(x1, y1);
+        scene.lineTo(x2, y2);
+        scene.strokeStyle = color;
+        scene.lineWidth = width;
+        scene.stroke();
+      }
+
+      function light(x, y, radius, center) {
+        const halo = scene.createRadialGradient(x, y, 0, x, y, radius);
+        halo.addColorStop(0, center);
+        halo.addColorStop(1, 'transparent');
+        scene.fillStyle = halo;
+        scene.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+      }
+
+      const sky = scene.createLinearGradient(0, 0, 0, 260);
+      sky.addColorStop(0, '#172d50');
+      sky.addColorStop(.63, '#345176');
+      sky.addColorStop(1, '#72869a');
+      scene.fillStyle = sky;
+      scene.fillRect(0, 0, 1440, 420);
+      light(1056, 79, 89, '#e8d1a96b');
+      scene.beginPath();
+      scene.arc(1056, 79, 22, 0, 2 * Math.PI);
+      scene.fillStyle = '#ede0bd';
+      scene.fill();
+      for (let i = 0; i < 80; i++) {
+        const x = (241 * i + 108) % 1440;
+        const y = (73 * i + 12) % 173;
+        scene.fillStyle = i % 8 ? '#d2ddeb64' : '#f1ecdeba';
+        scene.fillRect(x, y, i % 8 ? 1 : 2, i % 8 ? 1 : 2);
+      }
+
+      polygon('#526b86', [[0, 242], [184, 197], [268, 215], [387, 180], [501, 230],
+        [644, 164], [735, 199], [815, 184], [965, 244], [1127, 186], [1266, 231], [1440, 202], [1440, 312], [0, 312]]);
+      polygon('#3a536f', [[0, 265], [288, 245], [441, 206], [579, 256], [715, 214],
+        [796, 239], [893, 211], [967, 242], [1065, 226], [1171, 268], [1440, 229], [1440, 308], [0, 308]]);
+      const water = scene.createLinearGradient(0, 266, 0, 420);
+      water.addColorStop(0, '#354b66');
+      water.addColorStop(.62, '#203752');
+      water.addColorStop(1, '#101e38');
+      scene.fillStyle = water;
+      scene.fillRect(0, 270, 1440, 150);
+      for (let i = 0; i < 142; i++) {
+        const x = (331 * i + 40) % 1440;
+        const y = 273 + ((47 * i) % 145);
+        line(i % 4 ? '#7891aa22' : '#a9bacc43', i % 7 ? 1 : 2, x, y, x + 8 + (i % 13) * 7, y);
+      }
+      for (let i = 0; i < 49; i++) {
+        const y = 276 + i * 2.8;
+        const x = 1062 - i * .65 + Math.sin(i * 2.7) * (8 + i * .85);
+        line(i % 3 ? '#e5c6922e' : '#efcb878c', i % 5 ? 1 : 2, x, y, x + 9 + i * .55, y);
+      }
+
+      const districts = [
+        [495, 233, 43, 45, 13, 3], [534, 221, 51, 61, 14, 6], [581, 238, 45, 42, 16, 3],
+        [619, 219, 52, 65, 16, 5], [669, 231, 49, 56, 14, 5], [725, 223, 42, 56, 13, 5],
+        [761, 232, 60, 53, 14, 4], [811, 217, 56, 67, 17, 7], [861, 239, 42, 51, 13, 2],
+        [902, 224, 52, 60, 12, 4], [950, 235, 58, 52, 14, 6], [1004, 223, 62, 70, 18, 5]
+      ];
+      const waterfront = [
+        [451, 227, 104, 100, -22, 16], [570, 252, 66, 77, -16, 9],
+        [1110, 195, 106, 130, 23, 16], [1196, 168, 126, 181, 30, 12],
+        [1299, 119, 147, 238, 35, 18], [1395, 161, 98, 235, 23, 14]
+      ];
+
+      function house([x, y, w, h, depth, slope], index, distant) {
+        const side = x + w + depth;
+        const top = y + slope;
+        const roof = Math.max(12, Math.round(w * .25));
+        polygon(distant ? '#405974' : '#344c69', [[x + w, top], [side, top - roof * .36],
+          [side, top + h - roof * .36], [x + w, top + h]]);
+        polygon(distant ? '#526c87' : '#62758a', [[x, y], [x + w, top], [x + w, top + h], [x, y + h]]);
+        polygon(distant ? '#253c57' : '#1c2c44', [[x - 6, y + 3], [x + w + 7, top + 5],
+          [side + 9, top - roof * .36 + 2], [x + w * .78 + depth, top - roof],
+          [x + w * .2 + depth, y - roof], [x + depth - 9, y - roof * .5]]);
+        line('#8d9eb233', 2, x - 5, y + 4, side + 5, top - roof * .36 + 3);
+        const floors = Math.max(2, Math.floor(h / 37));
+        const bays = Math.max(2, Math.floor(w / 34));
+        const windowWidth = distant ? 5 : 12;
+        const windowHeight = distant ? 6 : 13;
+        for (let floor = 0; floor < floors; floor++) {
+          const floorY = y + ((floor + .62) * h) / (floors + .2);
+          line('#22365091', distant ? 1 : 3, x, floorY + windowHeight + 3, x + w, floorY + slope + windowHeight + 3);
+          for (let bay = 0; bay < bays; bay++) {
+            const fraction = (bay + .55) / bays;
+            const wx = x + fraction * w - windowWidth / 2;
+            const wy = floorY + fraction * slope;
+            const lit = (index * 7 + bay * 11 + floor * 3) % 9 < 5;
+            scene.fillStyle = '#182941';
+            scene.fillRect(wx - 2, wy - 2, windowWidth + 4, windowHeight + 4);
+            scene.fillStyle = lit ? (distant ? '#dc985d' : '#ffba73') : '#263953';
+            scene.fillRect(wx, wy, windowWidth, windowHeight);
+            if (lit && !distant) {
+              light(wx + windowWidth / 2, wy + windowHeight / 2, 20, '#ffd48e5a');
+              line('#793e2e85', 1, wx + windowWidth / 2, wy, wx + windowWidth / 2, wy + windowHeight);
+            }
+          }
+        }
+      }
+
+      districts.forEach((shape, index) => house(shape, index, true));
+
+      scene.beginPath();
+      scene.moveTo(682, 311);
+      scene.quadraticCurveTo(892, 187, 1137, 304);
+      scene.lineTo(1141, 321);
+      scene.quadraticCurveTo(888, 215, 690, 325);
+      scene.closePath();
+      scene.fillStyle = '#26354b';
+      scene.fill();
+      scene.beginPath();
+      scene.moveTo(681, 307);
+      scene.quadraticCurveTo(892, 185, 1137, 300);
+      scene.strokeStyle = '#a08c75';
+      scene.lineWidth = 3;
+      scene.stroke();
+      for (let i = 0; i < 15; i++) {
+        const x = 705 + 29 * i;
+        const y = 249 + .00115 * (x - 906) ** 2;
+        line('#24334c', 2, x, y - 15, x, y + 5);
+        light(x, y - 11, 20, '#ffb162a3');
+        scene.fillStyle = '#ffcb84';
+        scene.fillRect(x - 2, y - 13, 4, 6);
+      }
+
+      waterfront.forEach((shape, index) => house(shape, index + 16, false));
+      for (const [x, y, radius] of [[504,326,52],[1153,288,48],[1235,306,55],[1332,298,55],[1400,347,65]]) {
+        line('#1a293e', 2, x, y - 23, x, y - 5);
+        light(x, y, radius, '#e99a5c9e');
+        scene.fillStyle = '#ffc386';
+        scene.fillRect(x - 5, y - 6, 10, 13);
+        scene.fillStyle = '#d47855';
+        scene.fillRect(x - 6, y - 7, 12, 2);
+      }
+    })();
+  </script>
+  <script>
+    const alphabet = document.querySelector('#alphabet');
+    const currentLetter = document.querySelector('#current-letter');
+    const letters = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+    const letterButtons = [...letters].map(letter => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'letter';
+      button.textContent = letter;
+      button.onclick = () => updateExercise(letter);
+      alphabet.append(button);
+      return button;
+    });
     const example = document.querySelector('#example');
     const exampleError = document.querySelector('#example-error');
     const preview = document.querySelector('#preview');
@@ -84,15 +305,21 @@
     const result = document.querySelector('#result');
     const minimumConfidence = 0.4;
     let stream;
+    let selectedLetter = letters[0];
 
     function showResult(message, state = '') {
       result.textContent = message;
       result.dataset.state = state;
     }
 
-    function updateExercise() {
+    function updateExercise(letter) {
+      selectedLetter = letter;
+      currentLetter.textContent = letter;
+      for (const button of letterButtons) {
+        button.setAttribute('aria-pressed', String(button.textContent === letter));
+      }
       exampleError.hidden = true;
-      example.src = `/examples/${encodeURIComponent(target.value)}.mp4`;
+      example.src = `/examples/${encodeURIComponent(letter)}.mp4`;
       showResult(stream ? 'Повторите показанный жест.' : 'Включите камеру, чтобы записать жест.');
     }
 
@@ -113,8 +340,7 @@
     }
 
     example.addEventListener('error', () => { exampleError.hidden = false; });
-    target.addEventListener('change', updateExercise);
-    updateExercise();
+    updateExercise(selectedLetter);
 
     function stopCamera() {
       stream?.getTracks().forEach(track => track.stop());
@@ -158,8 +384,8 @@
     };
 
     recordButton.onclick = async () => {
-      const expected = target.value;
-      target.disabled = true;
+      const expected = selectedLetter;
+      for (const button of letterButtons) button.disabled = true;
       cameraButton.disabled = true;
       recordButton.disabled = true;
       showResult(`Запись 2,5 секунды. Покажите «${expected}».`);
@@ -190,7 +416,7 @@
       } catch (error) {
         showResult(error.message || 'Не удалось проверить запись.', 'retry');
       } finally {
-        target.disabled = false;
+        for (const button of letterButtons) button.disabled = false;
         cameraButton.disabled = false;
         recordButton.disabled = !stream;
       }
