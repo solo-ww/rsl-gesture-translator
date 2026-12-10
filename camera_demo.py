@@ -20,13 +20,25 @@ EXAMPLES = {
 }
 MAX_VIDEO_BYTES = 16 * 1024 * 1024
 VIDEO_SUFFIXES = {"video/webm": ".webm", "video/mp4": ".mp4"}
+MIRROR_FILES = {
+    "mirror.mjs": "text/javascript; charset=utf-8",
+    "mirror-pose.mjs": "text/javascript; charset=utf-8",
+    "mirror-reference.mjs": "text/javascript; charset=utf-8",
+    "mirror-assets/vision_bundle.mjs": "text/javascript; charset=utf-8",
+    "mirror-assets/hand_landmarker.task": "application/octet-stream",
+    **{
+        f"mirror-assets/wasm/{name}.{extension}": content_type
+        for name in ("vision_wasm_internal", "vision_wasm_nosimd_internal")
+        for extension, content_type in (("js", "text/javascript; charset=utf-8"), ("wasm", "application/wasm"))
+    },
+}
 
 
-def respond(start_response, status, content_type, body, extra_headers=()):
+def respond(start_response, status, content_type, body, extra_headers=(), cache_control="no-store"):
     headers = [
         ("Content-Type", content_type),
         ("Content-Length", str(len(body))),
-        ("Cache-Control", "no-store"),
+        ("Cache-Control", cache_control),
         *extra_headers,
     ]
     start_response(f"{status.value} {status.phrase}", headers)
@@ -107,6 +119,13 @@ def app(environ, start_response):
         reference = EXAMPLES.get(path)
         if reference is not None and reference.is_file():
             return reference_response(start_response, reference.read_bytes(), environ.get("HTTP_RANGE"))
+        asset_name = path.removeprefix("/")
+        if asset_name in MIRROR_FILES:
+            asset = PAGE.parent / asset_name
+            if asset.is_file():
+                cache = "public, max-age=3600" if asset_name.startswith("mirror-assets/") else "no-store"
+                return respond(start_response, HTTPStatus.OK, MIRROR_FILES[asset_name], asset.read_bytes(),
+                               cache_control=cache)
     return json_response(start_response, HTTPStatus.NOT_FOUND, {"error": "Страница не найдена."})
 
 

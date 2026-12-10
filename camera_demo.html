@@ -45,6 +45,8 @@
     .panel { min-width: 0; padding: clamp(.75rem, 2.4vw, 1.4rem); border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
     .panel-head { min-height: 2.3rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .85rem; }
     .current-letter { min-width: 2.2rem; border: 1px solid #8a6c4e; text-align: center; color: var(--gold); font: 1.45rem/1.9rem var(--serif); border-radius: 2px; }
+    .camera-frame { position: relative; }
+    #mirror-overlay { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); pointer-events: none; }
     video {
       display: block;
       width: 100%;
@@ -69,6 +71,10 @@
     button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
     #record { background: var(--gold); border-color: var(--gold); color: #171f2d; font-weight: 680; }
     #record:disabled { background: #1a2840; border-color: #455369; color: var(--muted); }
+    #mirror-toggle { padding: .3rem .6rem; font-size: .88rem; }
+    #mirror-toggle[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+    #mirror-tip { margin: .65rem 0 0; color: var(--muted); min-height: 1.5em; }
+    #mirror-tip[data-tone="correction"] { color: #ffbcac; }
     #result { margin: .85rem 0 0; min-height: 2rem; color: var(--muted); }
     #upload-note { margin: .6rem 0 0; color: var(--muted); font-size: .875rem; }
     #result[data-state="correct"] { color: #b5ebaf; }
@@ -120,8 +126,15 @@
           <p id="example-error" hidden>Видеоэталон пока не добавлен.</p>
         </section>
         <section class="panel" aria-labelledby="camera-title">
-          <div class="panel-head"><h2 id="camera-title">Ваша попытка</h2></div>
-          <video id="preview" autoplay muted playsinline aria-label="Предпросмотр веб-камеры"></video>
+          <div class="panel-head">
+            <h2 id="camera-title">Ваша попытка</h2>
+            <button type="button" id="mirror-toggle" aria-pressed="false" disabled>ИИ-зеркало</button>
+          </div>
+          <div class="camera-frame">
+            <video id="preview" autoplay muted playsinline aria-label="Предпросмотр веб-камеры"></video>
+            <canvas id="mirror-overlay" aria-hidden="true" hidden></canvas>
+          </div>
+          <p id="mirror-tip" role="status" hidden></p>
           <div class="actions">
             <button id="camera" type="button">Включить камеру</button>
             <button id="record" type="button" disabled>Записать и проверить</button>
@@ -321,6 +334,7 @@
       for (const button of letterButtons) {
         button.setAttribute('aria-pressed', String(button.textContent === letter));
       }
+      alphabet.dispatchEvent(new CustomEvent('trainer:letter', {detail: letter}));
       exampleError.hidden = true;
       example.src = `/examples/${encodeURIComponent(letter)}.mp4`;
       showResult(stream ? 'Повторите показанный жест.' : 'Включите камеру, чтобы записать жест.');
@@ -349,6 +363,7 @@
       stream?.getTracks().forEach(track => track.stop());
       stream = undefined;
       preview.srcObject = null;
+      preview.dispatchEvent(new Event('trainer:camera'));
       cameraButton.textContent = 'Включить камеру';
       recordButton.disabled = true;
     }
@@ -371,6 +386,7 @@
         });
         preview.srcObject = stream;
         await preview.play();
+        preview.dispatchEvent(new Event('trainer:camera'));
         cameraButton.textContent = 'Выключить камеру';
         recordButton.disabled = false;
         showResult('Поместите кисть целиком в кадр и повторите показанный жест.');
@@ -427,5 +443,6 @@
 
     window.addEventListener('pagehide', stopCamera);
   </script>
+  <script type="module" src="/mirror.mjs"></script>
 </body>
 </html>

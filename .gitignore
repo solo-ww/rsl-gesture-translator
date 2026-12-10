@@ -3,3 +3,4 @@ __pycache__/
 models/*.onnx
 models/*.part
 /examples/*.mp4
+/mirror-assets/
