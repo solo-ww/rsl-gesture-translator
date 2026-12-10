@@ -70,6 +70,7 @@
     #record { background: var(--gold); border-color: var(--gold); color: #171f2d; font-weight: 680; }
     #record:disabled { background: #1a2840; border-color: #455369; color: var(--muted); }
     #result { margin: .85rem 0 0; min-height: 2rem; color: var(--muted); }
+    #upload-note { margin: .6rem 0 0; color: var(--muted); font-size: .875rem; }
     #result[data-state="correct"] { color: #b5ebaf; }
     #result[data-state="wrong"], #result[data-state="retry"] { color: var(--gold); }
     @media (max-width: 860px) {
@@ -125,6 +126,7 @@
             <button id="camera" type="button">Включить камеру</button>
             <button id="record" type="button" disabled>Записать и проверить</button>
           </div>
+        <p id="upload-note" hidden>Клип отправляется на сервер для распознавания и удаляется после обработки.</p>
           <p id="result" role="status"></p>
         </section>
       </div>
@@ -303,6 +305,7 @@
     const cameraButton = document.querySelector('#camera');
     const recordButton = document.querySelector('#record');
     const result = document.querySelector('#result');
+    document.querySelector('#upload-note').hidden = location.protocol !== 'https:';
     const minimumConfidence = 0.4;
     let stream;
     let selectedLetter = letters[0];
