@@ -330,7 +330,8 @@
     const recordButton = document.querySelector('#record');
     const result = document.querySelector('#result');
     document.querySelector('#upload-note').hidden = location.protocol !== 'https:';
-    const minimumConfidence = 0.4;
+    const minimumMatch = 0.06;
+    const minimumRelativeMatch = 0.10;
     let stream;
     let selectedLetter = letters[0];
 
@@ -355,19 +356,22 @@
       showResult(stream ? 'Повторите показанный жест.' : 'Включите камеру, чтобы записать жест.');
     }
 
-    function showPrediction(letter, confidence, expected) {
-      if (letter === 'no_event' || confidence < minimumConfidence) {
+    function showPrediction({letter, confidence, candidates}, expected) {
+      if (letter === 'no_event') {
         showResult('Повторите жест. Держите кисть целиком в кадре.', 'retry');
         return;
       }
 
-      const score = new Intl.NumberFormat('ru', {
-        style: 'percent', maximumFractionDigits: 1
-      }).format(confidence);
-      if (letter === expected) {
-        showResult(`Верно. Распознана «${letter}». Уверенность модели — ${score}.`, 'correct');
+      const expectedScore = candidates.find(([candidate]) => candidate === expected)?.[1] ?? 0;
+      if (expectedScore >= Math.max(minimumMatch, confidence * minimumRelativeMatch)) {
+        const message = letter === expected
+          ? `Верно. «${expected}» засчитана.`
+          : `Похоже на «${expected}». Попытка засчитана.`;
+        showResult(message, 'correct');
+      } else if (confidence < .20) {
+        showResult(`Попробуйте ещё раз. Покажите «${expected}» при хорошем освещении.`, 'retry');
       } else {
-        showResult(`Распознана «${letter}». Попробуйте снова показать «${expected}».`, 'wrong');
+        showResult(`Жест больше похож на «${letter}». Попробуйте ещё раз показать «${expected}».`, 'wrong');
       }
     }
 
@@ -463,7 +467,7 @@
         const response = await fetch('/predict', {method: 'POST', body: clip});
         const prediction = await response.json();
         if (!response.ok) throw new Error(prediction.error);
-        showPrediction(prediction.letter, prediction.confidence, expected);
+        showPrediction(prediction, expected);
       } catch (error) {
         showResult(error.message || 'Не удалось проверить запись.', 'retry');
       } finally {
