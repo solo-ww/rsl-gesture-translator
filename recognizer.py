@@ -72,8 +72,10 @@ def _sample_clip(video_path: Path, sample_count: int) -> Optional[np.ndarray]:
     return np.expand_dims(np.stack(frames), axis=0)
 
 
-def predict_candidates(video_path: Union[str, Path, None]) -> List[Tuple[str, float]]:
-    """Return up to three Bukva labels and confidences, from strongest to weakest."""
+def predict_candidates(
+    video_path: Union[str, Path, None], *, limit: int = 3
+) -> List[Tuple[str, float]]:
+    """Return up to limit Bukva labels and confidences, from strongest to weakest."""
     if not video_path or not Path(video_path).is_file():
         return [(NO_GESTURE, 0.0)]
 
@@ -87,7 +89,7 @@ def predict_candidates(video_path: Union[str, Path, None]) -> List[Tuple[str, fl
     scores = session.run(None, {model_input.name: frames})[0].reshape(-1)
     if len(scores) != len(LABELS) or not np.all((0 <= scores) & (scores <= 1)):
         raise ValueError("Модель Bukva вернула недопустимые вероятности классов.")
-    ranked = np.argsort(-scores, kind="stable")[:3]
+    ranked = np.argsort(-scores, kind="stable")[:limit]
     return [(LABELS[index], float(scores[index])) for index in ranked]
 
 

@@ -340,6 +340,9 @@
     const minimumConfidence = 0.4;
     const minimumEasyConfidence = 0.05;
     const minimumRelativeMatch = 0.08;
+    const percent = new Intl.NumberFormat('ru', {
+      style: 'percent', maximumFractionDigits: 1
+    });
     let stream;
     let selectedLetter = letters[0];
 
@@ -364,29 +367,37 @@
       showResult(stream ? 'Повторите показанный жест.' : 'Включите камеру, чтобы записать жест.');
     }
 
-    function showPrediction({letter, confidence, candidates}, expected, easyMode) {
+    function showPrediction({letter, confidence, candidates, letter_scores: letterScores}, expected, easyMode) {
+      let feedback = '';
+      if (easyMode) {
+        const score = letterScores?.[expected];
+        if (score === undefined) {
+          feedback = ` Модель не смогла оценить «${expected}».`;
+        } else {
+          const value = score > 0 && score < 0.001 ? 'менее 0,1%' : percent.format(score);
+          feedback = ` Уверенность для «${expected}» — ${value}.`;
+        }
+      }
+
       if (easyMode && letter !== 'no_event') {
         const expectedScore = letter === expected
           ? confidence
           : candidates?.find(([candidate]) => candidate === expected)?.[1] ?? 0;
         if (expectedScore >= Math.max(minimumEasyConfidence, confidence * minimumRelativeMatch)) {
-          showResult(`Похоже на «${expected}». Попытка засчитана.`, 'correct');
+          showResult(`Похоже на «${expected}». Попытка засчитана.${feedback}`, 'correct');
           return;
         }
       }
 
       if (letter === 'no_event' || confidence < (easyMode ? 0.2 : minimumConfidence)) {
-        showResult('Повторите жест. Держите кисть целиком в кадре.', 'retry');
+        showResult(`Повторите жест. Держите кисть целиком в кадре.${feedback}`, 'retry');
         return;
       }
 
-      const score = new Intl.NumberFormat('ru', {
-        style: 'percent', maximumFractionDigits: 1
-      }).format(confidence);
       if (letter === expected) {
-        showResult(`Верно. Распознана «${letter}». Уверенность модели — ${score}.`, 'correct');
+        showResult(`Верно. Распознана «${letter}». Уверенность модели — ${percent.format(confidence)}.`, 'correct');
       } else {
-        showResult(`Распознана «${letter}». Попробуйте снова показать «${expected}».`, 'wrong');
+        showResult(`Распознана «${letter}». Попробуйте снова показать «${expected}».${feedback}`, 'wrong');
       }
     }
 

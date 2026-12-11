@@ -10,7 +10,7 @@ from socketserver import ThreadingMixIn
 from tempfile import TemporaryDirectory
 from wsgiref.simple_server import WSGIServer, make_server
 
-from recognizer import LABELS, MODEL_PATH, predict_candidates
+from recognizer import LABELS, MODEL_PATH, NO_GESTURE, predict_candidates
 
 
 PAGE = Path(__file__).with_name("camera_demo.html")
@@ -94,7 +94,7 @@ def prediction_response(environ, start_response):
         with TemporaryDirectory(prefix="bukva-camera-") as directory:
             path = Path(directory) / f"attempt{suffix}"
             path.write_bytes(video)
-            candidates = predict_candidates(path)
+            ranked = predict_candidates(path, limit=len(LABELS))
     except FileNotFoundError:
         return json_response(start_response, HTTPStatus.SERVICE_UNAVAILABLE,
                              {"error": "Веса модели пока недоступны."})
@@ -102,9 +102,13 @@ def prediction_response(environ, start_response):
         logging.exception("Prediction failed")
         return json_response(start_response, HTTPStatus.INTERNAL_SERVER_ERROR,
                              {"error": "Не удалось обработать запись. Повторите попытку."})
-    letter, confidence = candidates[0]
-    return json_response(start_response, HTTPStatus.OK,
-                         {"letter": letter, "confidence": confidence, "candidates": candidates})
+    letter, confidence = ranked[0]
+    return json_response(start_response, HTTPStatus.OK, {
+        "letter": letter,
+        "confidence": confidence,
+        "candidates": ranked[:3],
+        "letter_scores": {label: score for label, score in ranked if label != NO_GESTURE},
+    })
 
 
 def app(environ, start_response):
