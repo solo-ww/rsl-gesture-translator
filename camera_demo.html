@@ -75,11 +75,14 @@
     #record { background: var(--gold); border-color: var(--gold); color: #171f2d; font-weight: 680; }
     #record:disabled { background: #1a2840; border-color: #455369; color: var(--muted); }
     #mirror-toggle { padding: .3rem .6rem; font-size: .88rem; }
-    #mirror-toggle[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+    #mirror-toggle[aria-pressed="true"], #easy-mode[aria-pressed="true"] {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
     #mirror-tip { margin: .65rem 0 0; color: var(--muted); min-height: 1.5em; }
     #mirror-tip[data-tone="correction"] { color: #ffbcac; }
     #result { margin: .85rem 0 0; min-height: 2rem; color: var(--muted); }
-    #upload-note { margin: .6rem 0 0; color: var(--muted); font-size: .875rem; }
+    #grading-mode, #upload-note { margin: .6rem 0 0; color: var(--muted); font-size: .875rem; }
     #result[data-state="correct"] { color: #b5ebaf; }
     #result[data-state="wrong"], #result[data-state="retry"] { color: var(--gold); }
     @media (max-width: 860px) {
@@ -146,8 +149,10 @@
           <div class="actions">
             <button id="camera" type="button">Включить камеру</button>
             <button id="record" type="button" disabled>Записать и проверить</button>
+            <button id="easy-mode" type="button" aria-pressed="false" aria-describedby="grading-mode">Лёгкий режим</button>
           </div>
-        <p id="upload-note" hidden>Клип отправляется на сервер для распознавания и удаляется после обработки.</p>
+          <p id="grading-mode">Обычный зачёт</p>
+          <p id="upload-note" hidden>Клип отправляется на сервер для распознавания и удаляется после обработки.</p>
           <p id="result" role="status"></p>
         </section>
       </div>
@@ -328,9 +333,13 @@
     const preview = document.querySelector('#preview');
     const cameraButton = document.querySelector('#camera');
     const recordButton = document.querySelector('#record');
+    const easyModeButton = document.querySelector('#easy-mode');
+    const gradingMode = document.querySelector('#grading-mode');
     const result = document.querySelector('#result');
     document.querySelector('#upload-note').hidden = location.protocol !== 'https:';
     const minimumConfidence = 0.4;
+    const minimumEasyConfidence = 0.06;
+    const minimumRelativeMatch = 0.10;
     let stream;
     let selectedLetter = letters[0];
 
@@ -355,8 +364,18 @@
       showResult(stream ? 'Повторите показанный жест.' : 'Включите камеру, чтобы записать жест.');
     }
 
-    function showPrediction(letter, confidence, expected) {
-      if (letter === 'no_event' || confidence < minimumConfidence) {
+    function showPrediction({letter, confidence, candidates}, expected, easyMode) {
+      if (easyMode && letter !== 'no_event') {
+        const expectedScore = letter === expected
+          ? confidence
+          : candidates?.find(([candidate]) => candidate === expected)?.[1] ?? 0;
+        if (expectedScore >= Math.max(minimumEasyConfidence, confidence * minimumRelativeMatch)) {
+          showResult(`Похоже на «${expected}». Попытка засчитана.`, 'correct');
+          return;
+        }
+      }
+
+      if (letter === 'no_event' || confidence < (easyMode ? 0.2 : minimumConfidence)) {
         showResult('Повторите жест. Держите кисть целиком в кадре.', 'retry');
         return;
       }
@@ -388,6 +407,11 @@
     exampleSound.onclick = () => {
       example.muted = !example.muted;
       exampleSound.setAttribute('aria-pressed', String(example.muted));
+    };
+    easyModeButton.onclick = () => {
+      const enabled = easyModeButton.getAttribute('aria-pressed') === 'false';
+      easyModeButton.setAttribute('aria-pressed', String(enabled));
+      gradingMode.textContent = enabled ? 'Зачёт по трём вариантам модели' : 'Обычный зачёт';
     };
     updateExercise(selectedLetter);
 
@@ -436,9 +460,11 @@
 
     recordButton.onclick = async () => {
       const expected = selectedLetter;
+      const easyMode = easyModeButton.getAttribute('aria-pressed') === 'true';
       for (const button of letterButtons) button.disabled = true;
       cameraButton.disabled = true;
       recordButton.disabled = true;
+      easyModeButton.disabled = true;
       showResult(`Запись 2,5 секунды. Покажите «${expected}».`);
       try {
         const supported = ['video/webm;codecs=vp8', 'video/mp4', 'video/webm'];
@@ -463,13 +489,14 @@
         const response = await fetch('/predict', {method: 'POST', body: clip});
         const prediction = await response.json();
         if (!response.ok) throw new Error(prediction.error);
-        showPrediction(prediction.letter, prediction.confidence, expected);
+        showPrediction(prediction, expected, easyMode);
       } catch (error) {
         showResult(error.message || 'Не удалось проверить запись.', 'retry');
       } finally {
         for (const button of letterButtons) button.disabled = false;
         cameraButton.disabled = false;
         recordButton.disabled = !stream;
+        easyModeButton.disabled = false;
       }
     };
 
